@@ -496,19 +496,9 @@
                 Parkir IN
             </a>
 
-            <a href="#">
+            <a href="/parkir-out" class="{{ request()->is('parkir-out') ? 'active' : '' }}">
                 <span class="menu-icon">⇤</span>
                 Parkir OUT
-            </a>
-
-            <a href="#">
-                <span class="menu-icon">▥</span>
-                Laporan
-            </a>
-
-            <a href="#">
-                <span class="menu-icon">⚙</span>
-                Pengaturan
             </a>
         </nav>
 
@@ -603,9 +593,6 @@
                         <option value="Motor" {{ request('jenis') == 'Motor' ? 'selected' : '' }}>
                             Motor
                         </option>
-                        <option value="Bus" {{ request('jenis') == 'Bus' ? 'selected' : '' }}>
-                            Bus
-                        </option>
                         <option value="Truk" {{ request('jenis') == 'Truk' ? 'selected' : '' }}>
                             Truk
                         </option>
@@ -622,7 +609,7 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>No.</th>
+                            <th>ID Transaksi</th>
                             <th>Gambar Kendaraan</th>
                             <th>Gambar Plat</th>
                             <th>Plat Nomor</th>
@@ -637,7 +624,7 @@
                         @forelse ($parkir_in as $index => $data)
 
                             <tr>
-                                <td>{{ $parkir_in->firstItem() + $index }}</td>
+                                <td>{{ $data->nomor_transaksi }}</td>
 
                                 <td>
                                     <img

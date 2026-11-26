@@ -438,19 +438,9 @@
                 Parkir IN
             </a>
 
-            <a href="#">
+            <a href="/parkir-out" class="{{ request()->is('parkir-out') ? 'active' : '' }}">
                 <span class="menu-icon">⇤</span>
                 Parkir OUT
-            </a>
-
-            <a href="#">
-                <span class="menu-icon">▥</span>
-                Laporan
-            </a>
-
-            <a href="#">
-                <span class="menu-icon">⚙</span>
-                Pengaturan
             </a>
         </nav>
     </aside>

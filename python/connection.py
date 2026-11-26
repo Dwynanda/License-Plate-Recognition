@@ -23,6 +23,7 @@ def simpan(gambar, folder , nama_file):
 #fungsi untuk simpan kendaraan dan platnomor ke database untuk transaksi parkir
 def insert_db(plat_text, jenis_kendaraan, kendaraan_img, plat_img):
     waktu = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    nomor_transaksi = f"TRX-{datetime.now().strftime('%y%m%d-%H%M%S')}"
     path_kendaraan = f"images/kendaraan/{waktu}.jpg"
     path_platnomor = f"images/plat/{waktu}.jpg"
 
@@ -30,10 +31,10 @@ def insert_db(plat_text, jenis_kendaraan, kendaraan_img, plat_img):
     cv2.imwrite(f"./laravel/public/{path_platnomor}", cv2.resize(plat_img, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC))
 
     sql_command = """
-        INSERT INTO transaksi_parkir(platnomor, jenis_kendaraan, gambar_kendaraan, gambar_plat, waktu_masuk, waktu_keluar, durasi_parkir, total_biaya)
-        VALUES (%s, %s, %s, %s, NOW(), %s, %s, %s)
+        INSERT INTO transaksi_parkir(nomor_transaksi, platnomor, jenis_kendaraan, gambar_kendaraan, gambar_plat, waktu_masuk, waktu_keluar, durasi_parkir, total_biaya)
+        VALUES (%s, %s, %s, %s, %s, NOW(), %s, %s, %s)
     """
-    data = (plat_text, jenis_kendaraan, path_kendaraan, path_platnomor, None, None, None)
+    data = (nomor_transaksi, plat_text, jenis_kendaraan, path_kendaraan, path_platnomor, None, None, None)
     cursor.execute(sql_command, data)
     db.commit()
 

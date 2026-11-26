@@ -15,11 +15,11 @@ os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp"
 
 #inisialisasi main streaming dari IP CCTV
 cctv_main = "rtsp://admin:L2034E56@192.168.1.13:554/cam/realmonitor?channel=1&subtype=0" #  <-- IP CCTV
-kamera_main = cv2.VideoCapture("./python/footage/p3.avi")
+kamera_main = cv2.VideoCapture("./python/footage/P.mp4")
 
 #inisialisasi sub streaming dari IP CCTV
 cctv_sub = "rtsp://admin:L2034E56@192.168.1.13:554/cam/realmonitor?channel=1&subtype=1" #  <-- IP CCTV
-kamera_sub = cv2.VideoCapture("./python/footage/p3.avi")
+kamera_sub = cv2.VideoCapture("./python/footage/P.mp4")
 
 #inisialisasi model deteksi, dan variabel-variabel
 model_kendaraan = YOLO("./python/model/yolo11n.pt")
@@ -169,9 +169,4 @@ kamera_sub.release()
 kamera_main.release()
 cv2.destroyAllWindows()
 
-#nanti web nya itu bisa langsung kalkulasi durasi dia parkir itu berapa jam/menit
-
-#fix filter jenis mobil pada website dan searchbar nya supaya dia terfilter sesuai pilihan
-#lanjutkan membuat parkir out
-#no pada tabel parkir in dan out di web ganti jdi id transaki berformat TRX000
 #nanti gabungkan semua footage dengan kondisi kendaraan yang bervariasi (in/out/mobil/truk/motor) dan coba streamingkan footagenya melalui hp, lalu gunakan streaming itu sebagai cctv

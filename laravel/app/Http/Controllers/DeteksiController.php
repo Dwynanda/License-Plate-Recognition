@@ -24,30 +24,65 @@ class DeteksiController extends Controller
 
     }
 
-    public function parkirin(Request $request)
+   public function parkirin(Request $request)
     {
         $query = Deteksi::whereNull('waktu_keluar');
+
         $total_masuk = Deteksi::whereDate('waktu_masuk', today())->count();
         $kendaraan_parkir = Deteksi::whereNull('waktu_keluar')->count();
-        $rata_durasi = Deteksi::whereNull('waktu_keluar')
+
+        $rata_durasi = Deteksi::whereNotNull('waktu_keluar')
             ->whereDate('waktu_keluar', today())
             ->avg('durasi_parkir');
 
         $rata_durasi = round($rata_durasi ?? 0);
+
+        if ($request->filled('cari')) {
+            $query->where('platnomor', 'like', '%' . $request->cari . '%');
+        }
+
+        if ($request->filled('jenis')) {
+            $query->where('jenis_kendaraan', $request->jenis);
+        }
+
         $parkir_in = $query->orderBy('waktu_masuk', 'desc')
             ->paginate(5)
             ->withQueryString();
-           
-        if ($request->filled('cari'))
-            {
-                $query->where('platnomor', 'like', '%' . $request->cari . '%');
-            }
 
-        if ($request->filled('jenis'))
-            {
-                $query->where('jenis', $request->jenis);
-            }
-        
         return view('deteksi.parkirin', compact('parkir_in', 'total_masuk', 'kendaraan_parkir', 'rata_durasi'));
     }
+
+    public function parkirout(Request $request)
+    {
+        $query = Deteksi::whereNotNull('waktu_keluar');
+        $total_keluar = Deteksi::whereNotNull('waktu_keluar')
+            ->whereDate('waktu_keluar', today())
+            ->count();
+        
+        $total_pendapatan = Deteksi::whereNotNull('waktu_keluar')
+            ->whereDate('waktu_keluar', today())
+            ->sum('total_biaya');
+        
+        $rata_durasi = Deteksi::whereNotNull('waktu_keluar')
+            ->whereDate('waktu_keluar', today())
+            ->avg('durasi_parkir');
+
+        $durasi_parkir = round($rata_durasi ?? 0);
+
+        if ($request->filled('cari'))
+            {
+                $query->where('platnomor', 'like', '%'. $request->cari . '%');
+            }
+        
+        if ($request->filled('jenis'))
+            {
+                $query->where('jenis_kendaraan', $request->jenis);
+            }
+
+        $parkir_out = $query->orderby('waktu_keluar', 'desc')
+            ->paginate(5)
+            ->withQueryString();
+
+        return view('deteksi.parkirout', compact('total_keluar', 'total_pendapatan', 'rata_durasi', 'durasi_parkir', 'parkir_out'));
+    }    
 }
