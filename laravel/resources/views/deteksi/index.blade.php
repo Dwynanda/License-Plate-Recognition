@@ -498,25 +498,25 @@
                     <div class="statistik">
                         <h3>Total Plat Terdeteksi</h3>
                         <h2>{{ $total_plat }}</h2>
-                        <p>Seluruh data dalam database</p>
+                        <p>Seluruh plat nomor yang tercatat</p>
                     </div>
 
                     <div class="statistik">
                         <h3>Plat Hari Ini</h3>
                         <h2>{{ $plat_today }}</h2>
-                        <p>Plat terdeteksi hari ini</p>
+                        <p>Jumlah plat nomor yang terdeteksi hari ini</p>
                     </div>
 
                     <div class="statistik">
                         <h3>Kendaraan Masuk Hari Ini</h3>
                         <h2>—</h2>
-                        <p>Data menunggu dari controller</p>
+                        <p>Total kendaraan yang memasuki area parkir untuk hari ini</p>
                     </div>
 
                     <div class="statistik">
                         <h3>Pendapatan Hari Ini</h3>
                         <h2>—</h2>
-                        <p>Data menunggu dari controller</p>
+                        <p>Total biaya parkir dari transkasi yang selesai hari ini</p>
                     </div>
 
                 </div>

@@ -200,6 +200,12 @@
             flex-shrink: 0;
         }
 
+        .statistik-icon img {
+            width: 33px;
+            height: 33px;
+            object-fit: contain;
+        }
+
         .statistik:nth-child(1) .statistik-icon {
             color: #2563eb;
         }
@@ -538,7 +544,7 @@
         <div class="statistik-container">
 
             <div class="statistik">
-                <div class="statistik-icon">🚘</div>
+                <div class="statistik-icon"><img src="{{ asset('icons/car-front.svg') }}"></div>
 
                 <div>
                     <h3>Total Masuk Hari Ini</h3>
@@ -548,7 +554,7 @@
             </div>
 
             <div class="statistik">
-                <div class="statistik-icon">◷</div>
+                <div class="statistik-icon"><img src="{{ asset('icons/clock-8.svg') }}"></div>
 
                 <div>
                     <h3>Rata-rata Waktu Parkir</h3>
@@ -558,7 +564,7 @@
             </div>
 
             <div class="statistik">
-                <div class="statistik-icon">🚙</div>
+                <div class="statistik-icon"><img src="{{ asset('icons/car.svg') }}"></div>
 
                 <div>
                     <h3>Kendaraan Aktif</h3>
@@ -574,7 +580,7 @@
 
             <div class="tabel-header">
 
-                <h3>🚘 &nbsp; Daftar Parkir IN</h3>
+                <h3>Daftar Parkir IN</h3>
 
                 <form action="/parkir-in" method="GET" class="filter-container">
 

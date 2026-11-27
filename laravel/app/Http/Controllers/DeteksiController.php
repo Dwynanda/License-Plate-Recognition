@@ -21,7 +21,6 @@ class DeteksiController extends Controller
             ->get();
 
         return view(('deteksi.index'), compact('deteksi', 'plat_today', 'total_plat', 'parkir_in', 'parkir_out'));
-
     }
 
    public function parkirin(Request $request)
@@ -85,4 +84,15 @@ class DeteksiController extends Controller
 
         return view('deteksi.parkirout', compact('total_keluar', 'total_pendapatan', 'rata_durasi', 'durasi_parkir', 'parkir_out'));
     }    
+
+    public function cekPerubahan()
+    {
+        $cek_masuk = Deteksi::whereDate('waktu_masuk', today())
+            ->max('waktu_masuk');
+
+        $cek_keluar = Deteksi::whereDate('waktu_keluar', today())
+            ->max('waktu_keluar');
+
+        return response()->json(['cek_masuk' => $cek_masuk, 'cek_keluar' => $cek_keluar]);
+    }
 }

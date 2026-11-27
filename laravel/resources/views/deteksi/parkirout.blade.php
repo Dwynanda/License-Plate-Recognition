@@ -356,6 +356,12 @@
             font-weight: bold;
         }
 
+         .statistik-icon img {
+            width: 33px;
+            height: 33px;
+            object-fit: contain;
+        }
+
         .kosong {
             color: #94a3b8;
             padding: 30px;
@@ -545,7 +551,7 @@
         <!-- STATISTIK -->
         <div class="statistik-container">
             <div class="statistik">
-                <div class="statistik-icon">🚘</div>
+                <div class="statistik-icon"><img src="{{ asset('icons/log-out.svg') }}"></div>
                 <div>
                     <h3>Total Keluar Hari Ini</h3>
                     <h2>{{ $total_keluar }}</h2>
@@ -554,7 +560,7 @@
             </div>
 
             <div class="statistik">
-                <div class="statistik-icon">💰</div>
+                <div class="statistik-icon"><img src="{{ asset('icons/hand-coins.svg') }}"></div>
                 <div>
                     <h3>Total Pendapatan Hari Ini</h3>
                     <h2>Rp {{ number_format($total_pendapatan, 0, ',', '.') }}</h2>
@@ -563,7 +569,7 @@
             </div>
 
             <div class="statistik">
-                <div class="statistik-icon">◷</div>
+                <div class="statistik-icon"><img src="{{ asset('icons/clipboard-clock.svg') }}"></div>
                 <div>
                     <h3>Rata-rata Waktu Parkir</h3>
                     <h2>{{ intdiv($rata_durasi, 60) }} jam {{ $rata_durasi % 60 }} menit</h2>
@@ -577,7 +583,7 @@
         <div class="tabel-container">
 
             <div class="tabel-header">
-                <h3>🚘 &nbsp; Riwayat Parkir OUT</h3>
+                <h3>Riwayat Parkir OUT</h3>
 
                 <form action="/parkir-out" method="GET" class="filter-container">
                     <input
