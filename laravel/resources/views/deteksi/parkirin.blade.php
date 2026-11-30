@@ -362,6 +362,16 @@
             font-weight: bold;
         }
 
+        .badge-keluar {
+            display: inline-block;
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
         .kosong {
             color: #94a3b8;
             padding: 30px;
@@ -505,6 +515,11 @@
             <a href="/parkir-out" class="{{ request()->is('parkir-out') ? 'active' : '' }}">
                 <span class="menu-icon">⇤</span>
                 Parkir OUT
+            </a>
+
+            <a href="/kasir" class="{{ request()->is('kasir') ? 'active' : '' }}">
+                <span class="menu-icon">▣</span>
+                Kasir
             </a>
         </nav>
 
@@ -668,7 +683,11 @@
                                 </td>
 
                                 <td>
-                                    <span class="badge-masuk">● Masuk</span>
+                                    @if ($data->waktu_keluar)
+                                        <span class="badge-keluar">● Keluar</span>
+                                    @else
+                                        <span class="badge-masuk">● Masuk</span>
+                                    @endif
                                 </td>
                             </tr>
 

@@ -442,6 +442,11 @@
                 <span class="menu-icon">⇤</span>
                 Parkir OUT
             </a>
+
+            <a href="/kasir" class="{{ request()->is('kasir') ? 'active' : '' }}">
+                <span class="menu-icon">▣</span>
+                Kasir
+            </a>
         </nav>
     </aside>
 

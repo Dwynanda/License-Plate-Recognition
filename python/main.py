@@ -27,7 +27,7 @@ model_plat = YOLO("./python/model/best.pt")
 ocr = LicensePlateRecognizer("cct-s-v2-global-model")
 
 waktu_terakhir = 0
-waktu_deteksi = 2
+waktu_deteksi = 0.5
 platnomor_list = set()
 nomor_file = 0
 nomor = 0
@@ -67,6 +67,7 @@ while True:
     #deteksi platnomor
         waktu_sekarang = time.time()
         if waktu_sekarang - waktu_terakhir >= waktu_deteksi:
+            
         #menyamakan posisi Main Stream dengan Sub Stream
             posisi_video = kamera_sub.get(cv2.CAP_PROP_POS_MSEC)
             kamera_main.set(cv2.CAP_PROP_POS_MSEC, posisi_video)
@@ -169,4 +170,14 @@ kamera_sub.release()
 kamera_main.release()
 cv2.destroyAllWindows()
 
-#nanti gabungkan semua footage dengan kondisi kendaraan yang bervariasi (in/out/mobil/truk/motor) dan coba streamingkan footagenya melalui hp, lalu gunakan streaming itu sebagai cctv
+#fix kualitas gambar dan kestabilan koneksi cctv, supaya sistem mampu memproses logika dengan lancar
+#test sistem menggunakan cctv yang konek via kabel utp ke laptop, atau cctv->router->laptop
+
+#ganti nama kasir menjadi pembayaran
+#fix logika ketika data kendaraan sudah ada didatabase (udah ada riwayat out), namun untuk besok dia malah gk bisa ke detek (karena datanya ada didatabase)
+
+#dan ada kasus dimana ketika waktu kendaraan tidak terdeteksi ketika mau keluar, maka dibuatlah menu konfirmasi manual untuk pembayaran
+#tambahkan metode pembayaran selain tunai (transfer/qris)
+#nnti tambahkan menu riwayat transaksi di menu yang sama dengan pembayaran
+
+#kalibarasi waktu deteksi, jika plat tidak terdeteksi

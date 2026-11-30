@@ -516,6 +516,11 @@
                 <span class="menu-icon">...</span>
                 Parkir OUT
             </a>
+
+            <a href="/kasir" class="{{ request()->is('kasir') ? 'active' : '' }}">
+                <span class="menu-icon">▣</span>
+                Kasir
+            </a>
         </nav>
 
         <div class="sidebar-bottom">
@@ -617,7 +622,6 @@
                             <th>Waktu Keluar</th>
                             <th>Durasi Parkir</th>
                             <th>Total Biaya</th>
-                            <th>Status</th>
                         </tr>
                     </thead>
 
@@ -666,10 +670,6 @@
 
                                 <td>
                                     <strong>Rp {{ number_format($data->total_biaya, 0, ',', '.') }}</strong>
-                                </td>
-
-                                <td>
-                                    <span class="badge-keluar">● Keluar</span>
                                 </td>
                             </tr>
 
