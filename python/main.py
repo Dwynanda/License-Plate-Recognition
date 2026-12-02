@@ -173,11 +173,10 @@ cv2.destroyAllWindows()
 #fix kualitas gambar dan kestabilan koneksi cctv, supaya sistem mampu memproses logika dengan lancar
 #test sistem menggunakan cctv yang konek via kabel utp ke laptop, atau cctv->router->laptop
 
-#ganti nama kasir menjadi pembayaran
-#fix logika ketika data kendaraan sudah ada didatabase (udah ada riwayat out), namun untuk besok dia malah gk bisa ke detek (karena datanya ada didatabase)
-
 #dan ada kasus dimana ketika waktu kendaraan tidak terdeteksi ketika mau keluar, maka dibuatlah menu konfirmasi manual untuk pembayaran
 #tambahkan metode pembayaran selain tunai (transfer/qris)
 #nnti tambahkan menu riwayat transaksi di menu yang sama dengan pembayaran
 
-#kalibarasi waktu deteksi, jika plat tidak terdeteksi
+#kalibarasi waktu deteksi, jika platnomor tidak terdeteksi
+
+#fix parkir manual

@@ -9,3 +9,4 @@ Route::get('/parkir-out', [DeteksiController::class, 'parkirout']);
 Route::get('/cek-perubahan', [DeteksiController::class, 'cekPerubahan']);
 Route::get('/kasir', [DeteksiController::class, 'kasir']);
 Route::post('/kasir/bayar', [DeteksiController::class, 'konfirmasi']);
+Route::post('/kasir/manual', [DeteksiController::class, 'konfirmasi_manual']);

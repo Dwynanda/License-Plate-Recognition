@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Kasir - ANPR Parking</title>
 
     <style>
@@ -190,7 +191,67 @@
             color: #64748b;
         }
 
-        /* bayar */
+        /* TAMBAH KENDARAAN MANUAL */
+        .tambah-kendaraan {
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .tambah-kendaraan h3 {
+            font-size: 17px;
+            margin-bottom: 6px;
+        }
+
+        .tambah-kendaraan p {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 15px;
+        }
+
+        .input-transaksi {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-transaksi input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .input-transaksi input:focus {
+            border-color: #2563eb;
+        }
+
+        .btn-tambah {
+            padding: 0 22px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-tambah:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-tambah:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .pesan-manual {
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* DAFTAR PEMBAYARAN */
         .bayar-list {
             padding: 12px;
             max-height: 650px;
@@ -559,6 +620,8 @@
     </style>
 </head>
 
+<body>
+
 <!-- POPUP PEMBAYARAN BERHASIL -->
 <div class="popup-overlay" id="popup-pembayaran">
     <div class="popup-box">
@@ -597,7 +660,6 @@
     </div>
 </div>
 
-<body>
 <div class="layout">
 
     <!-- SIDEBAR -->
@@ -665,12 +727,14 @@
 
         <div class="kasir-container">
 
-            <!-- bayar PEMBAYARAN -->
+            <!-- DAFTAR PEMBAYARAN -->
             <section class="card">
 
                 <div class="card-header">
-                    <h3>bayar Pembayaran</h3>
-                    <p>{{ $bayar->count() }} kendaraan menunggu pembayaran</p>
+                    <h3>Daftar Pembayaran</h3>
+                    <p id="jumlah-kendaraan">
+                        {{ $bayar->count() }} kendaraan menunggu pembayaran
+                    </p>
                 </div>
 
                 <div class="bayar-list">
@@ -687,7 +751,7 @@
                             data-jenis="{{ $data->jenis_kendaraan }}"
                             data-masuk="{{ $data->waktu_masuk }}"
                             data-keluar="{{ $data->waktu_keluar }}"
-                            data-durasi="{{ $data->durasi_parkir }}"
+                            data-durasi="{{ floor($data->durasi_parkir / 60) }} jam {{ $data->durasi_parkir % 60 }} menit"
                             data-biaya="{{ $data->total_biaya }}"
                             data-kendaraan="{{ asset($data->gambar_kendaraan) }}"
                             data-gambar-plat="{{ asset($data->gambar_plat) }}"
@@ -730,17 +794,54 @@
                 </div>
             </section>
 
-            <!-- DETAIL TRANSAKSI -->
-            <section class="card">
+            <!-- KOLOM KANAN -->
+            <div>
 
-                @if ($bayar->isNotEmpty())
+                <!-- TAMBAH KENDARAAN MANUAL -->
+                <section class="card tambah-kendaraan">
+
+                    <h3>Tambah Kendaraan</h3>
+                    <p>Masukkan nomor transaksi untuk menambahkan kendaraan ke daftar pembayaran.</p>
+
+                    <div class="input-transaksi">
+                        <input
+                            type="text"
+                            id="nomor_transaksi_manual"
+                            placeholder="Masukkan nomor transaksi"
+                        >
+
+                        <button
+                            type="button"
+                            class="btn-tambah"
+                            id="btn-tambah"
+                            onclick="tambahTransaksiManual()"
+                        >
+                            OK
+                        </button>
+                    </div>
+
+                    <p class="pesan-manual" id="pesan-manual"></p>
+                </section>
+
+                <!-- DETAIL TRANSAKSI -->
+                <section class="card">
 
                     <div class="card-header">
                         <h3>Detail Transaksi</h3>
                         <p>Periksa informasi kendaraan sebelum menerima pembayaran</p>
                     </div>
 
-                    <div class="detail-content">
+                    <!-- Tampilan ketika belum ada transaksi dipilih -->
+                    <div class="detail-kosong" id="detail-kosong"
+                        style="{{ $bayar->isEmpty() ? '' : 'display: none;' }}">
+
+                        <h3>Belum Ada Transaksi</h3>
+                        <p>Detail transaksi akan muncul ketika kendaraan dipilih.</p>
+                    </div>
+
+                    <!-- Detail selalu tersedia agar transaksi manual bisa ditampilkan -->
+                    <div class="detail-content" id="detail-content"
+                        style="{{ $bayar->isEmpty() ? 'display: none;' : '' }}">
 
                         <h4 class="detail-title">Dokumentasi Kendaraan</h4>
 
@@ -836,18 +937,9 @@
                         </form>
 
                     </div>
+                </section>
 
-                @else
-
-                    <div class="detail-kosong">
-                        <h3>Belum Ada bayar</h3>
-                        <p>Detail transaksi akan muncul ketika kendaraan terdeteksi keluar.</p>
-                    </div>
-
-                @endif
-
-            </section>
-
+            </div>
         </div>
 
     </main>
@@ -877,7 +969,25 @@
         return 'Rp ' + Number(angka).toLocaleString('id-ID');
     }
 
-    // Pilih transaksi dari bayar
+    // Format waktu
+    function formatWaktu(waktu) {
+        if (!waktu) return '-';
+
+        const tanggal = new Date(waktu.replace(' ', 'T'));
+
+        if (isNaN(tanggal.getTime())) return waktu;
+
+        return tanggal.toLocaleString('id-ID', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        });
+    }
+
+    // Pilih transaksi dari daftar pembayaran
     function pilihTransaksi(element) {
 
         document.querySelectorAll('.bayar-item').forEach(item => {
@@ -888,18 +998,23 @@
 
         const data = element.dataset;
 
+        document.getElementById('detail-kosong').style.display = 'none';
+        document.getElementById('detail-content').style.display = 'block';
+
         document.getElementById('id-transaksi').value = data.id;
         document.getElementById('detail-nomor').textContent = data.nomor;
         document.getElementById('detail-plat').textContent = data.plat;
         document.getElementById('detail-jenis').textContent = data.jenis;
 
-        document.getElementById('detail-masuk').textContent = data.masuk;
-        document.getElementById('detail-keluar').textContent = data.keluar;
+        document.getElementById('detail-masuk').textContent =
+            formatWaktu(data.masuk);
 
-        const durasi = Number(data.durasi);
-        document.getElementById('detail-durasi').textContent =
-            Math.floor(durasi / 60) + ' jam ' + (durasi % 60) + ' menit';
+        document.getElementById('detail-keluar').textContent =
+            formatWaktu(data.keluar);
 
+        const durasi = Number(data.durasi) || 0;
+
+        document.getElementById('detail-durasi').textContent = data.durasi;
         document.getElementById('detail-biaya').textContent = rupiah(data.biaya);
         document.getElementById('detail-total').textContent = rupiah(data.biaya);
 
@@ -909,8 +1024,6 @@
         document.getElementById('uang-diterima').value = '';
         document.getElementById('detail-kembalian').textContent = rupiah(0);
         document.getElementById('btn-konfirmasi').disabled = true;
-
-        hitungKembalian();
     }
 
     // Hitung kembalian
@@ -945,15 +1058,9 @@
         pilihTransaksi(transaksiPertama);
     }
 
-    // Mengambil data pembayaran dari Laravel
+    // Menampilkan popup pembayaran berhasil
     const pembayaran = @json(session('pembayaran_berhasil'));
 
-    // Memformat angka menjadi Rupiah
-    function formatRupiah(angka) {
-        return 'Rp ' + Number(angka).toLocaleString('id-ID');
-    }
-
-    // Menampilkan popup jika pembayaran berhasil
     if (pembayaran) {
 
         document.getElementById('popup-nomor').textContent =
@@ -963,13 +1070,13 @@
             pembayaran.platnomor;
 
         document.getElementById('popup-total').textContent =
-            formatRupiah(pembayaran.total_biaya);
+            rupiah(pembayaran.total_biaya);
 
         document.getElementById('popup-uang').textContent =
-            formatRupiah(pembayaran.uang_diterima);
+            rupiah(pembayaran.uang_diterima);
 
         document.getElementById('popup-kembalian').textContent =
-            formatRupiah(pembayaran.kembalian);
+            rupiah(pembayaran.kembalian);
 
         document.getElementById('popup-pembayaran').style.display = 'flex';
     }
@@ -978,6 +1085,186 @@
     function tutupPopup() {
         document.getElementById('popup-pembayaran').style.display = 'none';
     }
+
+    // Tambah transaksi secara manual
+    function tambahTransaksiManual() {
+
+        const input = document.getElementById('nomor_transaksi_manual');
+        const pesan = document.getElementById('pesan-manual');
+        const tombol = document.getElementById('btn-tambah');
+
+        const nomor = input.value.trim();
+
+        if (!nomor) {
+            pesan.textContent = 'Masukkan nomor transaksi terlebih dahulu.';
+            pesan.style.color = '#dc2626';
+            return;
+        }
+
+        tombol.disabled = true;
+        tombol.textContent = '...';
+
+        pesan.textContent = 'Mencari transaksi...';
+        pesan.style.color = '#64748b';
+
+        fetch('/kasir/manual', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                nomor_transaksi: nomor
+            })
+        })
+        .then(async response => {
+            const hasil = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    hasil.pesan ||
+                    hasil.message ||
+                    'Transaksi tidak ditemukan.'
+                );
+            }
+
+            return hasil;
+        })
+        .then(hasil => {
+
+            if (!hasil.berhasil) {
+                throw new Error(hasil.pesan || 'Transaksi gagal ditemukan.');
+            }
+
+            const data = hasil.data;
+
+            // Cek apakah transaksi sudah ada di daftar
+            const transaksiLama = document.querySelector(
+                `.bayar-item[data-id="${data.id}"]`
+            );
+
+            if (transaksiLama) {
+                pilihTransaksi(transaksiLama);
+
+                pesan.textContent = 'Transaksi sudah ada di daftar pembayaran.';
+                pesan.style.color = '#2563eb';
+
+                return;
+            }
+
+            // Membuat elemen transaksi baru
+            const item = document.createElement('button');
+
+            item.type = 'button';
+            item.className = 'bayar-item';
+
+            item.dataset.id = data.id;
+            item.dataset.nomor = data.nomor;
+            item.dataset.plat = data.plat;
+            item.dataset.jenis = data.jenis;
+            item.dataset.masuk = data.masuk;
+            item.dataset.keluar = data.keluar;
+            item.dataset.durasi = data.durasi;
+            item.dataset.biaya = data.biaya;
+            item.dataset.kendaraan = data.kendaraan;
+            item.dataset.gambarPlat = data.gambarPlat;
+
+            // Struktur item disamakan dengan item dari Blade
+            const bagianAtas = document.createElement('div');
+            bagianAtas.className = 'bayar-top';
+
+            const informasi = document.createElement('div');
+
+            const nomorTransaksi = document.createElement('strong');
+            nomorTransaksi.textContent = data.nomor;
+
+            const jenisKendaraan = document.createElement('small');
+            jenisKendaraan.textContent = data.jenis;
+
+            informasi.appendChild(nomorTransaksi);
+            informasi.appendChild(jenisKendaraan);
+
+            const badge = document.createElement('span');
+            badge.className = 'badge-menunggu';
+            badge.textContent = 'Menunggu';
+
+            bagianAtas.appendChild(informasi);
+            bagianAtas.appendChild(badge);
+
+            const bagianBawah = document.createElement('div');
+            bagianBawah.className = 'bayar-top';
+
+            const plat = document.createElement('span');
+            plat.className = 'bayar-plat';
+            plat.textContent = data.plat;
+
+            const biaya = document.createElement('span');
+            biaya.className = 'bayar-biaya';
+            biaya.textContent = rupiah(data.biaya);
+
+            bagianBawah.appendChild(plat);
+            bagianBawah.appendChild(biaya);
+
+            const waktuKeluar = document.createElement('small');
+            waktuKeluar.textContent = 'Keluar: ' + formatWaktu(data.keluar);
+
+            item.appendChild(bagianAtas);
+            item.appendChild(bagianBawah);
+            item.appendChild(waktuKeluar);
+
+            item.addEventListener('click', function () {
+                pilihTransaksi(this);
+            });
+
+            // Menambahkan ke daftar pembayaran
+            const daftar = document.querySelector('.bayar-list');
+
+            daftar.querySelector('.bayar-kosong')?.remove();
+
+            daftar.prepend(item);
+
+            // Memperbarui jumlah kendaraan
+            const jumlahItem = daftar.querySelectorAll('.bayar-item').length;
+
+            document.getElementById('jumlah-kendaraan').textContent =
+                jumlahItem + ' kendaraan menunggu pembayaran';
+
+            // Langsung memilih transaksi yang baru ditambahkan
+            pilihTransaksi(item);
+
+            input.value = '';
+
+            pesan.textContent = 'Transaksi berhasil ditambahkan.';
+            pesan.style.color = '#16a34a';
+
+        })
+        .catch(error => {
+
+            console.error(error);
+
+            pesan.textContent = error.message;
+            pesan.style.color = '#dc2626';
+
+        })
+        .finally(() => {
+
+            tombol.disabled = false;
+            tombol.textContent = 'OK';
+
+        });
+    }
+
+    // Menekan Enter pada input juga menjalankan pencarian
+    document.getElementById('nomor_transaksi_manual')
+        .addEventListener('keydown', function (event) {
+
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                tambahTransaksiManual();
+            }
+
+        });
 </script>
 
 </body>

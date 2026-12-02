@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Deteksi;
 use App\Models\Pembayaran;
+use App\Models\Riwayat;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -72,30 +74,22 @@ class DeteksiController extends Controller
 
     public function parkirout(Request $request)
     {
-        $query = Deteksi::whereNotNull('waktu_keluar')
-            ->whereHas('pembayaran', function ($q) {
-                $q->where('status_pembayaran', 'lunas');
-            });
+        $query = Riwayat::whereNotNull('waktu_keluar')
+            ->where('status_pembayaran', 'lunas');
 
-        $total_keluar = Deteksi::whereNotNull('waktu_keluar')
+        $total_keluar = Riwayat::whereNotNull('waktu_keluar')
             ->whereDate('waktu_keluar', today())
-            ->whereHas('pembayaran', function ($q) {
-                $q->where('status_pembayaran', 'lunas');
-            })
+            ->where('status_pembayaran', 'lunas')
             ->count();
 
-        $total_pendapatan = Deteksi::whereNotNull('waktu_keluar')
+        $total_pendapatan = Riwayat::whereNotNull('waktu_keluar')
             ->whereDate('waktu_keluar', today())
-            ->whereHas('pembayaran', function ($q) {
-                $q->where('status_pembayaran', 'lunas');
-            })
+            ->where('status_pembayaran', 'lunas')
             ->sum('total_biaya');
 
-        $rata_durasi = Deteksi::whereNotNull('waktu_keluar')
+        $rata_durasi = Riwayat::whereNotNull('waktu_keluar')
             ->whereDate('waktu_keluar', today())
-            ->whereHas('pembayaran', function ($q) {
-                $q->where('status_pembayaran', 'lunas');
-            })
+            ->where('status_pembayaran', 'lunas')
             ->avg('durasi_parkir');
 
         $durasi_parkir = round($rata_durasi ?? 0);
@@ -170,6 +164,11 @@ class DeteksiController extends Controller
             $total_biaya = $transaksi->total_biaya;
             $uang_diterima = $request->uang_diterima;
 
+            $jam = (int) floor($transaksi->durasi_parkir / 60);
+            $menit = (int) ($transaksi->durasi_parkir % 60);
+
+            $durasi_fix = $jam . " jam " . $menit . " menit";
+
             if ($uang_diterima < $total_biaya) {
                 throw ValidationException::withMessages([
                     'uang_diterima' => 'Uang yang diterima tidak mencukupi.'
@@ -187,15 +186,89 @@ class DeteksiController extends Controller
                 'waktu_pembayaran' => now()
             ]);
 
+            DB::statement('CALL riwayat_transaksi_parkir(?)', [$transaksi->id]);
+
             return [
                 'platnomor' => $transaksi->platnomor,
                 'nomor_transaksi' => $transaksi->nomor_transaksi,
                 'total_biaya' => $total_biaya,
                 'uang_diterima' => $uang_diterima,
-                'kembalian' => $kembalian
+                'kembalian' => $kembalian,
+                'durasi' => $durasi_fix
+
             ];
         });
 
         return redirect('/kasir')->with('pembayaran_berhasil', $hasil);
+    }
+
+    public function konfirmasi_manual(Request $request)
+    {
+        $request->validate([
+            'nomor_transaksi' => 'required|string'
+        ]);
+
+        $transaksi = Deteksi::where('nomor_transaksi', $request->nomor_transaksi)
+            ->whereNull('waktu_keluar')
+            ->first();
+
+        if (!$transaksi) {
+            return response()->json([
+                'berhasil' => false,
+                'pesan' => 'Transaksi tidak ditemukan atau sudah dibayar.'
+            ], 404);
+        }
+
+        $waktu_masuk = Carbon::parse($transaksi->waktu_masuk);
+        $waktu_keluar_manual = now();
+        $durasi_parkir_manual = $waktu_masuk->diffInMinutes($waktu_keluar_manual);
+        
+        if($durasi_parkir_manual < 6){
+            $biaya = 0;
+            return response()->json(['berhasil'=>false, 'pesan'=>'Kendaraan tidak dikenai biaya parkir'], 400);
+        }else{
+            $jam_parkir = ceil($durasi_parkir_manual / 60);
+
+            if($transaksi->jenis_kendaraan == "Motor"){
+                $biaya = 2000;
+            }
+            elseif($transaksi->jenis_kendaraan == "Mobil"){
+                $biaya = 5000;
+            }
+            elseif($transaksi->jenis_kendaraan == "Truk"){
+                $biaya = 10000;
+            }
+            else{
+                return response()->json(['berhasil'=>false, 'pesan'=>'Jenis kendaraan tidak terkenali'], 400);
+            }
+
+            $total_biaya_manual = $jam_parkir * $biaya;
+        }
+
+        $transaksi->waktu_keluar = $waktu_keluar_manual;
+        $transaksi->durasi_parkir = $durasi_parkir_manual;
+        $transaksi->total_biaya = $total_biaya_manual;
+        $transaksi->save();
+
+        $jam = (int) floor($durasi_parkir_manual / 60);
+        $menit = (int) ($durasi_parkir_manual % 60);
+        $durasi_fix = $jam . " jam " . $menit . " menit";
+
+        return response()->json([
+            'berhasil' => true,
+            'pesan' => 'Transaksi berhasil ditemukan.',
+            'data' => [
+                'id' => $transaksi->id,
+                'nomor' => $transaksi->nomor_transaksi,
+                'plat' => $transaksi->platnomor,
+                'jenis' => $transaksi->jenis_kendaraan,
+                'masuk' => $transaksi->waktu_masuk,
+                'keluar' => $transaksi->waktu_keluar,
+                'durasi' => $durasi_fix,
+                'biaya' => $transaksi->total_biaya,
+                'kendaraan' => asset($transaksi->gambar_kendaraan),
+                'gambarPlat' => asset($transaksi->gambar_plat)
+            ]
+        ]);
     }
 }
