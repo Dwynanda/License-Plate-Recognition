@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Kasir - ANPR Parking</title>
+    <link rel="icon" type="image/png" href="{{ asset('icons/parking.svg') }}">
+
 
     <style>
         * {
@@ -640,6 +642,10 @@
                 <strong id="popup-plat"></strong>
             </p>
 
+            <p>Metode Pembayaran:
+                <strong id="popup-metode"></strong>
+            </p>
+
             <p>Total Biaya:
                 <strong id="popup-total"></strong>
             </p>
@@ -905,30 +911,75 @@
                             </div>
                         </div>
 
-                        <h4 class="pembayaran-title">Pembayaran Tunai</h4>
+                        <h4 class="pembayaran-title">Metode Pembayaran</h4>
 
                         <form action="{{ url('/kasir/bayar') }}" method="POST" id="form-pembayaran">
                             @csrf
 
                             <input type="hidden" name="id_transaksi" id="id-transaksi">
-
-                            <input type="hidden" name="metode_pembayaran" value="tunai">
+                            <input type="hidden" name="metode_pembayaran" id="metode-pembayaran" value="tunai">
 
                             <div class="form-group">
-                                <label for="uang-diterima">Uang Diterima</label>
-                                <input
-                                    type="number"
-                                    name="uang_diterima"
-                                    id="uang-diterima"
-                                    min="0"
-                                    placeholder="Masukkan jumlah uang"
-                                    required
-                                >
+                                <label for="pilih-metode">Pilih Metode Pembayaran</label>
+                                <select id="pilih-metode" onchange="ubahMetodePembayaran()">
+                                    <option value="tunai">Tunai</option>
+                                    <option value="transfer">Transfer</option>
+                                    <option value="qris">QRIS</option>
+                                </select>
                             </div>
 
-                            <div class="kembalian-box">
-                                <span>Kembalian</span>
-                                <strong id="detail-kembalian">Rp 0</strong>
+                            <!-- PEMBAYARAN TUNAI -->
+                            <div id="pembayaran-tunai">
+                                <div class="form-group">
+                                    <label for="uang-diterima">Uang Diterima</label>
+                                    <input
+                                        type="number"
+                                        name="uang_diterima"
+                                        id="uang-diterima"
+                                        min="0"
+                                        placeholder="Masukkan jumlah uang"
+                                    >
+                                </div>
+
+                                <div class="kembalian-box">
+                                    <span>Kembalian</span>
+                                    <strong id="detail-kembalian">Rp 0</strong>
+                                </div>
+                            </div>
+
+                            <!-- PEMBAYARAN TRANSFER -->
+                            <div id="pembayaran-transfer" style="display: none;">
+                                <div class="biaya-box">
+                                    <p>Silakan lakukan transfer ke rekening berikut.</p>
+                                    <br>
+                                    <div class="biaya-row">
+                                        <span>Bank</span>
+                                        <strong>Bank XXX</strong>
+                                    </div>
+                                    <div class="biaya-row">
+                                        <span>Nomor Rekening</span>
+                                        <strong>1234567890</strong>
+                                    </div>
+                                    <div class="biaya-row">
+                                        <span>Atas Nama</span>
+                                        <strong>Sistem Parkir</strong>
+                                    </div>
+                                    <div class="biaya-row biaya-total">
+                                        <span>Total Transfer</span>
+                                        <strong id="total-transfer">Rp 0</strong>
+                                    </div>
+                                </div>
+
+                                <small>Pastikan pembayaran telah diterima sebelum melakukan konfirmasi.</small>
+                            </div>
+
+                            <!-- PEMBAYARAN QRIS -->
+                            <div id="pembayaran-qris" style="display: none;">
+                                <div class="biaya-box" style="text-align: center;">
+                                    <p>Scan QR Code berikut untuk pembayaran.</p>
+                                    <div id="qrcode" style="display: flex; justify-content: center; margin: 20px 0;"></div>
+                                    <strong id="total-qris">Rp 0</strong>
+                                </div>
                             </div>
 
                             <button type="submit" class="btn-konfirmasi" id="btn-konfirmasi" disabled>
@@ -944,6 +995,8 @@
 
     </main>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
     // Waktu sidebar
@@ -1024,6 +1077,8 @@
         document.getElementById('uang-diterima').value = '';
         document.getElementById('detail-kembalian').textContent = rupiah(0);
         document.getElementById('btn-konfirmasi').disabled = true;
+
+        ubahMetodePembayaran();
     }
 
     // Hitung kembalian
@@ -1071,6 +1126,9 @@
 
         document.getElementById('popup-total').textContent =
             rupiah(pembayaran.total_biaya);
+
+        document.getElementById('popup-metode').textContent =
+            pembayaran.metode_pembayaran.toUpperCase();
 
         document.getElementById('popup-uang').textContent =
             rupiah(pembayaran.uang_diterima);
@@ -1265,6 +1323,72 @@
             }
 
         });
+
+    // Mengubah metode pembayaran
+    function ubahMetodePembayaran() {
+
+        const metode = document.getElementById('pilih-metode').value;
+        const itemAktif = document.querySelector('.bayar-item.active');
+
+        document.getElementById('metode-pembayaran').value = metode;
+
+        document.getElementById('pembayaran-tunai').style.display =
+            metode === 'tunai' ? 'block' : 'none';
+
+        document.getElementById('pembayaran-transfer').style.display =
+            metode === 'transfer' ? 'block' : 'none';
+
+        document.getElementById('pembayaran-qris').style.display =
+            metode === 'qris' ? 'block' : 'none';
+
+        document.getElementById('uang-diterima').required =
+            metode === 'tunai';
+
+        if (itemAktif) {
+            const total = Number(itemAktif.dataset.biaya);
+
+            document.getElementById('total-transfer').textContent = rupiah(total);
+            document.getElementById('total-qris').textContent = rupiah(total);
+
+            if (metode === 'qris') {
+                buatQRCode(itemAktif.dataset.id, total);
+            }
+        }
+
+        validasiPembayaran();
+    }
+
+    // Membuat QR Code demonstrasi
+    function buatQRCode(id, total) {
+
+        const container = document.getElementById('qrcode');
+
+        container.innerHTML = '';
+
+        new QRCode(container, {
+            text: `DEMO-PARKIR-${id}-${total}`,
+            width: 180,
+            height: 180
+        });
+    }
+
+    // Validasi tombol konfirmasi
+    function validasiPembayaran() {
+
+        const metode = document.getElementById('pilih-metode').value;
+        const itemAktif = document.querySelector('.bayar-item.active');
+
+        if (!itemAktif) {
+            document.getElementById('btn-konfirmasi').disabled = true;
+            return;
+        }
+
+        if (metode === 'tunai') {
+            hitungKembalian();
+        } else {
+            document.getElementById('btn-konfirmasi').disabled = false;
+        }
+    }
 </script>
 
 </body>

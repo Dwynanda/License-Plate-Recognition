@@ -140,7 +140,8 @@ class DeteksiController extends Controller
     {
         $request->validate([
             'id_transaksi' => 'required|integer',
-            'uang_diterima' => 'required|integer|min:0'
+            'metode_pembayaran' => 'required|in:tunai,transfer,qris',
+            'uang_diterima' => 'nullable|integer|min:0'
         ]);
 
         $hasil = DB::transaction(function () use ($request) {
@@ -162,40 +163,61 @@ class DeteksiController extends Controller
             }
 
             $total_biaya = $transaksi->total_biaya;
-            $uang_diterima = $request->uang_diterima;
+            $metode_pembayaran = $request->metode_pembayaran;
 
             $jam = (int) floor($transaksi->durasi_parkir / 60);
             $menit = (int) ($transaksi->durasi_parkir % 60);
 
             $durasi_fix = $jam . " jam " . $menit . " menit";
 
-            if ($uang_diterima < $total_biaya) {
-                throw ValidationException::withMessages([
-                    'uang_diterima' => 'Uang yang diterima tidak mencukupi.'
-                ]);
+            // Pembayaran tunai
+            if ($metode_pembayaran == 'tunai') {
+
+                if ($request->uang_diterima === null) {
+                    throw ValidationException::withMessages([
+                        'uang_diterima' => 'Masukkan uang yang diterima.'
+                    ]);
+                }
+
+                $uang_diterima = $request->uang_diterima;
+
+                if ($uang_diterima < $total_biaya) {
+                    throw ValidationException::withMessages([
+                        'uang_diterima' => 'Uang yang diterima tidak mencukupi.'
+                    ]);
+                }
+
+                $kembalian = $uang_diterima - $total_biaya;
             }
 
-            $kembalian = $uang_diterima - $total_biaya;
+            // Pembayaran transfer dan QRIS (demonstrasi)
+            else {
+                $uang_diterima = $total_biaya;
+                $kembalian = 0;
+            }
 
             Pembayaran::create([
                 'id_transaksi' => $transaksi->id,
-                'metode_pembayaran' => 'tunai',
+                'metode_pembayaran' => $metode_pembayaran,
                 'status_pembayaran' => 'lunas',
                 'uang_diterima' => $uang_diterima,
                 'kembalian' => $kembalian,
                 'waktu_pembayaran' => now()
             ]);
 
-            DB::statement('CALL riwayat_transaksi_parkir(?)', [$transaksi->id]);
+            // Memindahkan transaksi ke riwayat parkir
+            DB::statement('CALL riwayat_transaksi_parkir(?)', [
+                $transaksi->id
+            ]);
 
             return [
                 'platnomor' => $transaksi->platnomor,
                 'nomor_transaksi' => $transaksi->nomor_transaksi,
                 'total_biaya' => $total_biaya,
+                'metode_pembayaran' => $metode_pembayaran,
                 'uang_diterima' => $uang_diterima,
                 'kembalian' => $kembalian,
                 'durasi' => $durasi_fix
-
             ];
         });
 
