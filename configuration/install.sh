@@ -1,3 +1,4 @@
+#script untuk setup sistem anpr
 
 set -e
 
@@ -31,21 +32,23 @@ cd ..
 RUN_USER="${SUDO_USER:-$(whoami)}"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-sudo chmod -R 755 $PROJECT_DIR
 sudo chown -R $RUN_USER:$RUN_USER $PROJECT_DIR
 
 cd python
+sudo apt install -y python3-venv
+python3 -m venv venv
 source venv/bin/activate
 python -m pip install --upgrade pip
-pip install -r configuration/requirements.txt
-cd ..
+mkdir tmp
+TMPDIR="tmp" python -m pip install --no-cache-dir -r ../configuration/requirements.txt
+source venv/bin/deactivate
 
 echo "Loading..."
-source venv/bin/deactivate
-cd laravel
+cd ../laravel
+composer install
 sudo cp .env.example .env
 sudo php artisan key:generate
-cd..
+cd ..
 
 echo "Proses penginstalan tools telah berhasil"
 echo "Gunakan perintah berikut untuk menjalankan sistem ANPR :"
