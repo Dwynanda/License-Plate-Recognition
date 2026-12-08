@@ -2,7 +2,7 @@
 set -e
 
 echo "Kita cek koneksi internet mu dulu pren..."
-if ping -c 3 -w 8.8.8.8 > /dev/null 2>&1; then
+if ping -c 3 -W 3 8.8.8.8 > /dev/null 2>&1; then
     echo "Oke, koneksi internet mu aman"
 else
     echo "Waduh, kamu belum terhubung ke internet nih!"
@@ -37,11 +37,11 @@ sudo chown -R $RUN_USER:$RUN_USER $PROJECT_DIR
 cd python
 source venv/bin/activate
 python -m pip install --upgrade pip
-cd ..
 pip install -r configuration/requirements.txt
+cd ..
 
 echo "Loading..."
-source venv/bin/activate
+source venv/bin/deactivate
 cd laravel
 sudo cp .env.example .env
 sudo php artisan key:generate
