@@ -12,6 +12,7 @@ from fast_plate_ocr import LicensePlateRecognizer
 #inisialisasi Thread untuk menjalankan streaming di web
 threading.Thread(target=jalankan_flask, daemon=True).start()
 os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp"
+base_dir = os.path.dirname(os.path.abspath(__file__))
 
 #inisialisasi main streaming dari IP CCTV
 cctv_main = "rtsp://admin:L2034E56@192.168.1.13:554/cam/realmonitor?channel=1&subtype=0" #  <-- IP CCTV
@@ -22,8 +23,8 @@ cctv_sub = "rtsp://admin:L2034E56@192.168.1.13:554/cam/realmonitor?channel=1&sub
 kamera_sub = cv2.VideoCapture("./python/footage/P.mp4")
 
 #inisialisasi model deteksi, dan variabel-variabel
-model_kendaraan = YOLO("./python/model/yolo11n.pt")
-model_plat = YOLO("./python/model/best.pt")
+model_kendaraan = YOLO(os.path.join(base_dir, "model", "yolo11n.pt"))
+model_plat = YOLO(os.path.join(base_dir, "footage", "best.pt"))
 ocr = LicensePlateRecognizer("cct-s-v2-global-model")
 
 waktu_terakhir = 0
@@ -126,11 +127,6 @@ while True:
                         database_plat = cursor.fetchall()
 
                         if not any(SequenceMatcher(None, platnomor_text, char[0]).ratio() > 0.80 for char in database_plat):
-                        #jika dikenali, maka save image kendaraan dan platnomor ke folder images
-                            # nomor_file += 1
-                            # path_kendaraan = simpan(crop_kendaraan, "./laravel/public/images/kendaraan", f"{nomor_file}.jpg")
-                            # path_plat = simpan(crop_platnomor, "./laravel/public/images/plat", f"{nomor_file}.jpg")
-
                         #dan jika dikenali, menyimpan data kendaraan dan platnomor ke database
                             insert_db(platnomor_text, jenis_kendaraan, crop_kendaraan, crop_platnomor)
                             platnomor_list.add(platnomor_text)
@@ -170,13 +166,8 @@ kamera_sub.release()
 kamera_main.release()
 cv2.destroyAllWindows()
 
-#fix kualitas gambar dan kestabilan koneksi cctv, supaya sistem mampu memproses logika dengan lancar
 #test sistem menggunakan cctv yang konek via kabel utp ke laptop, atau cctv->router->laptop
-
-#dan ada kasus dimana ketika waktu kendaraan tidak terdeteksi ketika mau keluar, maka dibuatlah menu konfirmasi manual untuk pembayaran
-#tambahkan metode pembayaran selain tunai (transfer/qris)
-#nnti tambahkan menu riwayat transaksi di menu yang sama dengan pembayaran
-
 #kalibarasi waktu deteksi, jika platnomor tidak terdeteksi
 
-#fix parkir manual
+#buat laporan dokumentasi untuk tahap penyelesaian project ini!!! yessssirrr
+#benahi logika main_stream dan sub_stream, ganti jadi sub stream aja karena kualitas streaming lebih ringan meskipun lebih burik dari main_streaming

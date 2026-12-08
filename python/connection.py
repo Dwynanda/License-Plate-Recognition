@@ -6,8 +6,8 @@ import cv2
 #inisialisasi database
 db = mysql.connector.connect(
     host="localhost",
-    user="root",
-    password="",
+    user="anprs",
+    password="licenseplate",
     database="anpr"
 )
 cursor = db.cursor()

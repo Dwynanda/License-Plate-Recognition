@@ -41,18 +41,21 @@ source venv/bin/activate
 python -m pip install --upgrade pip
 mkdir tmp
 TMPDIR="tmp" python -m pip install --no-cache-dir -r ../configuration/requirements.txt
-source venv/bin/deactivate
+python -m pip install fast-plate-ocr[onnx]
+deactivate
 
 echo "Loading..."
 cd ../laravel
 composer install
 sudo cp .env.example .env
 sudo php artisan key:generate
+php artisan migrate
+php artisan optimize:clear
 cd ..
 
+sudo mariadb < configuration/database.sql
+
 echo "Proses penginstalan tools telah berhasil"
-echo "Gunakan perintah berikut untuk menjalankan sistem ANPR :"
-echo "cd /home/yoeda/anpr-python && source venv/bin/activate && python main.py & cd /home/yoeda/anpr-laravel && php artisan serve --host=0.0.0.0 --port=8000"
 
 
 
