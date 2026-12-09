@@ -14,17 +14,13 @@ threading.Thread(target=jalankan_flask, daemon=True).start()
 os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp"
 base_dir = os.path.dirname(os.path.abspath(__file__))
 
-#inisialisasi main streaming dari IP CCTV
-cctv_main = "rtsp://admin:L2034E56@192.168.1.13:554/cam/realmonitor?channel=1&subtype=0" #  <-- IP CCTV
-kamera_main = cv2.VideoCapture("./python/footage/P.mp4")
-
 #inisialisasi sub streaming dari IP CCTV
-cctv_sub = "rtsp://admin:L2034E56@192.168.1.13:554/cam/realmonitor?channel=1&subtype=1" #  <-- IP CCTV
-kamera_sub = cv2.VideoCapture("./python/footage/P.mp4")
+cctv_sub = "rtsp://admin:L2034E56@192.168.1.13:554/cam/realmonitor?channel=1&subtype=1" #  <-- IP CCTV IMOU RANGER 2
+kamera_sub = cv2.VideoCapture(cctv_sub)
 
 #inisialisasi model deteksi, dan variabel-variabel
 model_kendaraan = YOLO(os.path.join(base_dir, "model", "yolo11n.pt"))
-model_plat = YOLO(os.path.join(base_dir, "footage", "best.pt"))
+model_plat = YOLO(os.path.join(base_dir, "model", "best.pt"))
 ocr = LicensePlateRecognizer("cct-s-v2-global-model")
 
 waktu_terakhir = 0
@@ -69,30 +65,14 @@ while True:
         waktu_sekarang = time.time()
         if waktu_sekarang - waktu_terakhir >= waktu_deteksi:
             
-        #menyamakan posisi Main Stream dengan Sub Stream
-            posisi_video = kamera_sub.get(cv2.CAP_PROP_POS_MSEC)
-            kamera_main.set(cv2.CAP_PROP_POS_MSEC, posisi_video)
-
         #capture kendaraan menggunakan main streaming CCTV
-            ret_main, frame_main = kamera_main.read()
+            ret_main, frame_main = kamera_sub.read()
             if not ret_main:
                 print("Gagal membaca main streaming!")
                 continue
             waktu_terakhir = waktu_sekarang
 
-        #menghitung perbandingan resolusi kedua stream
-            tinggi_sub, lebar_sub = frame_sub.shape[:2]
-            tinggi_main, lebar_main = frame_main.shape[:2]
-            skala_x = lebar_main / lebar_sub
-            skala_y = tinggi_main / tinggi_sub
-
-        #mengubah koordinat Sub Stream ke Main Stream
-            kanan_main = int(kanan * skala_x)
-            atas_main = int(atas * skala_y)
-            kiri_main = int(kiri * skala_x)
-            bawah_main = int(bawah * skala_y)
-
-            crop_kendaraan = frame_main[atas_main:bawah_main, kanan_main:kiri_main]
+            crop_kendaraan = frame_main[atas:bawah, kanan:kiri]
 
             if nomor % 2 == 0:
                 frame_sub_deteksi = crop_kendaraan
@@ -156,18 +136,16 @@ while True:
     update_frame(buffer.tobytes())            
 
 #menampilkan video dalam bentuk window, exit tekan "q"
-    resize = cv2.resize(hasil_kendaraan, (800, 600))
-    cv2.imshow("CCTV", resize)
-    if cv2.waitKey(1) & 0xFF == ord('q'):
-        break
+    # resize = cv2.resize(hasil_kendaraan, (800, 600))
+    # cv2.imshow("CCTV", resize)
+    # if cv2.waitKey(1) & 0xFF == ord('q'):
+    #     break
 
 #menghentikan kerja kamera ketika proses berakhir
 kamera_sub.release()
-kamera_main.release()
 cv2.destroyAllWindows()
 
 #test sistem menggunakan cctv yang konek via kabel utp ke laptop, atau cctv->router->laptop
 #kalibarasi waktu deteksi, jika platnomor tidak terdeteksi
 
 #buat laporan dokumentasi untuk tahap penyelesaian project ini!!! yessssirrr
-#benahi logika main_stream dan sub_stream, ganti jadi sub stream aja karena kualitas streaming lebih ringan meskipun lebih burik dari main_streaming
