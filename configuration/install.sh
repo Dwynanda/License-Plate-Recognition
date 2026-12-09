@@ -49,11 +49,7 @@ cd ../laravel
 composer install
 sudo cp .env.example .env
 sudo php artisan key:generate
-php artisan migrate
-php artisan optimize:clear
 cd ..
-
-sudo mariadb < configuration/database.sql
 
 echo "Proses penginstalan tools telah berhasil"
 

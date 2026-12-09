@@ -16,8 +16,8 @@ base_dir = os.path.dirname(os.path.abspath(__file__))
 
 #inisialisasi sub streaming dari IP CCTV
 cctv_sub = "rtsp://admin:L2034E56@192.168.1.13:554/cam/realmonitor?channel=1&subtype=1" #  <-- IP CCTV IMOU RANGER 2
-kamera_sub = cv2.VideoCapture(cctv_sub)
-
+kamera_sub = cv2.VideoCapture(cctv_sub, cv2.CAP_FFMPEG)
+                              
 #inisialisasi model deteksi, dan variabel-variabel
 model_kendaraan = YOLO(os.path.join(base_dir, "model", "yolo11n.pt"))
 model_plat = YOLO(os.path.join(base_dir, "model", "best.pt"))
@@ -49,6 +49,8 @@ while True:
     hasil_kendaraan = deteksi_kendaraan[0].plot()
     for kendaraan in deteksi_kendaraan[0].boxes:
         kanan, atas, kiri, bawah = map(int, kendaraan.xyxy[0])
+        crop_kendaraan = frame_sub[atas:bawah, kanan:kiri]
+
 
     #menentukan jenis kendaraan
         kelas = int(kendaraan.cls[0])
@@ -63,16 +65,8 @@ while True:
 
     #deteksi platnomor
         waktu_sekarang = time.time()
-        if waktu_sekarang - waktu_terakhir >= waktu_deteksi:
-            
-        #capture kendaraan menggunakan main streaming CCTV
-            ret_main, frame_main = kamera_sub.read()
-            if not ret_main:
-                print("Gagal membaca main streaming!")
-                continue
+        if waktu_sekarang - waktu_terakhir >= waktu_deteksi:            
             waktu_terakhir = waktu_sekarang
-
-            crop_kendaraan = frame_main[atas:bawah, kanan:kiri]
 
             if nomor % 2 == 0:
                 frame_sub_deteksi = crop_kendaraan
@@ -128,7 +122,6 @@ while True:
                         continue
                 else:
                     continue
-            waktu_terakhir = waktu_sekarang
 
 
 #mengubah format tangkapan kamera menjadi bytes untuk bisa ditampilkan pada website

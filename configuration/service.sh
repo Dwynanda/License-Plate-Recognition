@@ -59,4 +59,7 @@ EOF
 sudo systemctl daemon-reload
 sudo systemctl enable --now anpr-start.timer
 sudo systemctl enable --now anpr-stop.timer
+sudo systemctl start anpr-start.service
+sudo systemctl status anpr-start.service
+
 echo "Service untuk otomatisasi sistem ANPR berhasil dibuat!"

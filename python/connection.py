@@ -6,11 +6,14 @@ import cv2
 #inisialisasi database
 db = mysql.connector.connect(
     host="localhost",
-    user="anprs",
-    password="licenseplate",
+    user="root",
+    password="",
     database="anpr"
 )
 cursor = db.cursor()
+
+base_dir = os.path.dirname(os.path.abspath(__file__))
+project_dir = os.path.dirname(base_dir)
 
 #fungsi untuk simpan image kendaraan dan platnomor ke folder images
 def simpan(gambar, folder , nama_file):
@@ -27,8 +30,8 @@ def insert_db(plat_text, jenis_kendaraan, kendaraan_img, plat_img):
     path_kendaraan = f"images/kendaraan/{waktu}.jpg"
     path_platnomor = f"images/plat/{waktu}.jpg"
 
-    cv2.imwrite(f"./laravel/public/{path_kendaraan}", cv2.resize(kendaraan_img, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC))
-    cv2.imwrite(f"./laravel/public/{path_platnomor}", cv2.resize(plat_img, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC))
+    cv2.imwrite(f"{project_dir}/laravel/public/{path_kendaraan}", cv2.resize(kendaraan_img, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC))
+    cv2.imwrite(f"{project_dir}/laravel/public/{path_platnomor}", cv2.resize(plat_img, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC))
 
     sql_command = """
         INSERT INTO transaksi_parkir(nomor_transaksi, platnomor, jenis_kendaraan, gambar_kendaraan, gambar_plat, waktu_masuk, waktu_keluar, durasi_parkir, total_biaya)
